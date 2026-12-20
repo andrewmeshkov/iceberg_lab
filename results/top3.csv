@@ -1,0 +1,11 @@
+﻿skills,count_hw3,count_gold,paid_hw3,median_hw3_rebuilt,paid_net,hw3_tag_30,current_10
+java + postgresql + spring framework,340,340,118,200000.0,126,178800.0,178800.0
+java + spring framework + sql,335,335,88,187500.0,96,174000.0,174000.0
+git + java + spring framework,326,326,93,182500.0,96,174000.0,174000.0
+hibernate orm + java + spring framework,318,318,111,220000.0,116,191400.0,191400.0
+git + java + sql,215,215,61,178800.0,63,178800.0,178800.0
+git + java + postgresql,185,185,70,198675.0,73,174000.0,174000.0
+java + postgresql + sql,171,171,61,200000.0,69,178800.0,178800.0
+apache maven + java + spring framework,160,160,46,200000.0,48,174000.0,174000.0
+hibernate orm + java + postgresql,152,152,71,215000.0,74,191400.0,191400.0
+git + spring framework + sql,141,141,43,178800.0,45,178800.0,178800.0

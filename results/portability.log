@@ -1,0 +1,150 @@
+bronze.jobs 7347 warehouse/bronze/jobs/metadata/00001-a29a5ff5-9341-4c7a-a2f0-c7adb9c2d8f2.metadata.json
+silver.java 2078 warehouse/silver/java/metadata/00001-3a4d34df-1813-4094-b3f0-dc38a3cbb2b9.metadata.json
+gold.stacks 68458 warehouse/gold/stacks/metadata/00003-0f2bc5bb-20be-48a8-a220-1b9949958cd6.metadata.json
+snapshot 4190403681580529116 parent None operation append
+snapshot 2982370091750256229 parent 4190403681580529116 operation overwrite
+stable keys, counts and published medians: OK
+1 692 18 47 29
+('kafka',) (99, 25, 217500.0)
+('spring boot',) (93, 28, 183525.0)
+('oracle',) (76, 20, 177000.0)
+2 9593 35 195 160
+('java', 'java ee') (136, 29, 152250.0)
+('java ee', 'spring framework') (116, 25, 156600.0)
+('java', 'linux') (110, 29, 174000.0)
+3 58173 30 371 341
+('java', 'java ee', 'spring framework') (101, 24, 156600.0)
+('java', 'kotlin', 'spring framework') (100, 15, 252300.0)
+('docker', 'java', 'spring framework') (98, 29, 226200.0)
+new medians 530
+WARNING: Using incubator modules: jdk.incubator.vector
+26/12/20 13:19:09 WARN Shell: Did not find winutils.exe: java.io.FileNotFoundException: java.io.FileNotFoundException: HADOOP_HOME and hadoop.home.dir are unset. -see https://cwiki.apache.org/confluence/display/HADOOP2/WindowsProblems
+Using Spark's default log4j profile: org/apache/spark/log4j2-defaults.properties
+Setting default log level to "WARN".
+To adjust logging level use sc.setLogLevel(newLevel). For SparkR, use setLogLevel(newLevel).
+26/12/20 13:19:09 WARN NativeCodeLoader: Unable to load native-hadoop library for your platform... using builtin-java classes where applicable
+SELECT count(*) AS raw_rows FROM lake.bronze.jobs
++--------+
+|raw_rows|
++--------+
+|7347    |
++--------+
+
+SELECT date_format(day,'yyyy-MM') AS month, count(*) AS n,
+ count(net_rub) AS paid, median(net_rub) AS estimated_net,
+ median(CASE WHEN basis='assumed_gross' THEN round(rub,2) ELSE net_rub END) AS alternative_net
+FROM lake.silver.java GROUP BY 1 ORDER BY 1
+
+[Stage 3:>                                                          (0 + 1) / 1]
+
+                                                                                
++-------+----+----+-------------+---------------+
+|month  |n   |paid|estimated_net|alternative_net|
++-------+----+----+-------------+---------------+
+|2021-06|1   |0   |NULL         |NULL           |
+|2021-07|1025|213 |178800.0     |200000.0       |
+|2021-08|1052|346 |174000.0     |200000.0       |
++-------+----+----+-------------+---------------+
+
+SELECT count(*) AS n, count(net_rub) AS paid,
+ median(old_rub) AS original_rur, median(net_rub) AS estimated_net,
+ median(CASE WHEN basis='assumed_gross' THEN round(rub,2) ELSE net_rub END) AS alternative_net
+FROM lake.silver.java
++----+----+------------+-------------+---------------+
+|n   |paid|original_rur|estimated_net|alternative_net|
++----+----+------------+-------------+---------------+
+|2078|559 |200000.0    |174000.0     |200000.0       |
++----+----+------------+-------------+---------------+
+
+SELECT committed_at, snapshot_id, parent_id, operation, summary['threshold'] AS threshold
+FROM lake.gold.stacks.snapshots ORDER BY committed_at
++-----------------------+-------------------+-------------------+---------+---------+
+|committed_at           |snapshot_id        |parent_id          |operation|threshold|
++-----------------------+-------------------+-------------------+---------+---------+
+|2026-12-20 13:18:01.376|4190403681580529116|NULL               |append   |30       |
+|2026-12-20 13:18:01.679|2982370091750256229|4190403681580529116|overwrite|10       |
++-----------------------+-------------------+-------------------+---------+---------+
+
+SELECT name,type,snapshot_id FROM lake.gold.stacks.refs ORDER BY name
++----+------+-------------------+
+|name|type  |snapshot_id        |
++----+------+-------------------+
+|hw3 |TAG   |4190403681580529116|
+|main|BRANCH|2982370091750256229|
++----+------+-------------------+
+
+SELECT k,count(*) AS stacks, count(median_net) AS visible30
+FROM lake.gold.stacks VERSION AS OF 'hw3' GROUP BY k ORDER BY k
++---+------+---------+
+|k  |stacks|visible30|
++---+------+---------+
+|1  |692   |18       |
+|2  |9593  |35       |
+|3  |58173 |30       |
++---+------+---------+
+
+SELECT k,count(*) AS stacks, count(median_net) AS visible10
+FROM lake.gold.stacks GROUP BY k ORDER BY k
++---+------+---------+
+|k  |stacks|visible10|
++---+------+---------+
+|1  |692   |47       |
+|2  |9593  |195      |
+|3  |58173 |371      |
++---+------+---------+
+
+WITH earlier AS (SELECT * FROM lake.gold.stacks VERSION AS OF 'hw3')
+SELECT a.k,count(*) AS matched,
+ count_if(a.vacancies<>b.vacancies OR a.paid<>b.paid) AS count_diff,
+ count_if(a.median_net IS NULL AND b.median_net IS NOT NULL) AS added,
+ count_if(a.median_net IS NOT NULL AND NOT (a.median_net <=> b.median_net)) AS changed
+FROM earlier a JOIN lake.gold.stacks b ON a.skills=b.skills
+GROUP BY a.k ORDER BY a.k
++---+-------+----------+-----+-------+
+|k  |matched|count_diff|added|changed|
++---+-------+----------+-----+-------+
+|1  |692    |0         |29   |0      |
+|2  |9593   |0         |160  |0      |
+|3  |58173  |0         |341  |0      |
++---+-------+----------+-----+-------+
+
+SELECT k,skills,vacancies,paid,median_net FROM
+ (SELECT *, row_number() OVER (PARTITION BY k ORDER BY vacancies DESC,skills ASC) AS rn
+ FROM lake.gold.stacks) v WHERE rn<=10 ORDER BY k,rn
++---+---------------------------------------+---------+----+----------+
+|k  |skills                                 |vacancies|paid|median_net|
++---+---------------------------------------+---------+----+----------+
+|1  |[java]                                 |1579     |453 |179891.54 |
+|1  |[spring framework]                     |1038     |287 |190000.0  |
+|1  |[sql]                                  |597      |157 |174000.0  |
+|1  |[git]                                  |557      |157 |174000.0  |
+|1  |[postgresql]                           |500      |172 |178800.0  |
+|1  |[hibernate orm]                        |378      |140 |191400.0  |
+|1  |[ооп]                                  |217      |69  |149205.0  |
+|1  |[apache maven]                         |205      |61  |158775.0  |
+|1  |[java se]                              |204      |44  |187875.0  |
+|1  |[kotlin]                               |184      |51  |191400.0  |
+|2  |[java, spring framework]               |988      |279 |191400.0  |
+|2  |[java, sql]                            |544      |150 |174000.0  |
+|2  |[git, java]                            |505      |146 |174000.0  |
+|2  |[java, postgresql]                     |460      |167 |178800.0  |
+|2  |[postgresql, spring framework]         |365      |128 |178800.0  |
+|2  |[git, spring framework]                |357      |103 |174000.0  |
+|2  |[hibernate orm, java]                  |357      |135 |191400.0  |
+|2  |[spring framework, sql]                |356      |97  |174000.0  |
+|2  |[hibernate orm, spring framework]      |336      |120 |191400.0  |
+|2  |[git, sql]                             |237      |64  |176900.0  |
+|3  |[java, postgresql, spring framework]   |340      |126 |178800.0  |
+|3  |[java, spring framework, sql]          |335      |96  |174000.0  |
+|3  |[git, java, spring framework]          |326      |96  |174000.0  |
+|3  |[hibernate orm, java, spring framework]|318      |116 |191400.0  |
+|3  |[git, java, sql]                       |215      |63  |178800.0  |
+|3  |[git, java, postgresql]                |185      |73  |174000.0  |
+|3  |[java, postgresql, sql]                |171      |69  |178800.0  |
+|3  |[apache maven, java, spring framework] |160      |48  |174000.0  |
+|3  |[hibernate orm, java, postgresql]      |152      |74  |191400.0  |
+|3  |[git, spring framework, sql]           |141      |45  |178800.0  |
++---+---------------------------------------+---------+----+----------+
+
+ERROR: Access denied
+

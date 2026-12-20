@@ -1,0 +1,7 @@
+*.jar
+*.db
+warehouse/
+__pycache__/
+hh3.zip
+artifacts/
+spark-warehouse/

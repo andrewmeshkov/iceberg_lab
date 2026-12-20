@@ -1,0 +1,43 @@
+WARNING: Using incubator modules: jdk.incubator.vector
+26/12/20 13:17:19 WARN Shell: Did not find winutils.exe: java.io.FileNotFoundException: java.io.FileNotFoundException: HADOOP_HOME and hadoop.home.dir are unset. -see https://cwiki.apache.org/confluence/display/HADOOP2/WindowsProblems
+Using Spark's default log4j profile: org/apache/spark/log4j2-defaults.properties
+Setting default log level to "WARN".
+To adjust logging level use sc.setLogLevel(newLevel). For SparkR, use setLogLevel(newLevel).
+26/12/20 13:17:20 WARN NativeCodeLoader: Unable to load native-hadoop library for your platform... using builtin-java classes where applicable
+
+[Stage 3:>                                                          (0 + 1) / 1]
+
+                                                                                
+unique 5479
+
+[Stage 12:>                                                         (0 + 3) / 6]
+
+                                                                                
+failed checks {'required': 0, 'date': 0, 'skills': 0, 'parse': 0, 'bounds': 0, 'rate': 0, 'range': 0}
++--------+-------------+-----+
+|currency|        basis|count|
++--------+-------------+-----+
+|        |      missing| 1519|
+|     EUR|assumed_gross|    3|
+|     EUR| gross_marker|    1|
+|     EUR|   net_marker|    1|
+|     RUR|assumed_gross|  491|
+|     RUR| gross_marker|    2|
+|     RUR|   net_marker|   29|
+|     USD|assumed_gross|   31|
+|     USD|   net_marker|    1|
++--------+-------------+-----+
+
++-------+--------+--------------+--------------+
+|  month|count(1)|count(old_rub)|count(net_rub)|
++-------+--------+--------------+--------------+
+|2021-06|       1|             0|             0|
+|2021-07|    1025|           193|           213|
+|2021-08|    1052|           329|           346|
++-------+--------+--------------+--------------+
+
+[
+  1000: published_month: month(7)
+] [{'partition': {'published_month': 619}, 'record_count': 1052}, {'partition': {'published_month': 618}, 'record_count': 1025}, {'partition': {'published_month': 617}, 'record_count': 1}]
+ERROR: Access denied
+
